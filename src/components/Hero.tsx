@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import JetCanvas from './JetCanvas';
 import type { Gas } from '../lib/jet';
 import { PROFILE } from '../data';
-import { heatOf, machJ } from '../lib/jet';
+import { heatOf } from '../lib/jet';
 import HeroCursor from './HeroCursor';
+import { useI18n } from '../lib/i18n';
+
+// Same breakpoint as the stacked-hero media query in styles.css.
+const STACKED = typeof window !== 'undefined' ? window.matchMedia('(max-width: 1024px), (max-height: 560px)') : null;
 
 export default function Hero() {
   const [npr, setNpr] = useState(5.4);
@@ -11,8 +15,9 @@ export default function Hero() {
   const [disk, setDisk] = useState(true);
   const wrap = useRef<HTMLElement>(null);
   const heat = heatOf(npr);
+  const { t, ta, th } = useI18n();
 
-  // Drive a site-wide --heat so the atmosphere and headline warm up with thrust.
+  // Drive a site-wide --heat so the atmosphere and headline warm up with the pressure ratio.
   useEffect(() => { document.documentElement.style.setProperty('--heat', heat.toFixed(3)); }, [heat]);
 
   // Pointer x sweeps the nozzle pressure ratio: the hero is an instrument, not a picture.
@@ -35,9 +40,9 @@ export default function Hero() {
           className="hero-canvas"
           npr={npr}
           gas={gas}
-          r0={(w, h) => (w < 760 ? Math.min(w * 0.09, 44) : Math.max(40, Math.min(h * 0.075, w * 0.05)))}
+          r0={(w, h) => (STACKED?.matches ? Math.min(h * 0.15, w * 0.07, 52) : Math.max(40, Math.min(h * 0.075, w * 0.05)))}
           nozzleMm={(w) => (w < 640 ? 4.4 : 6.6)}
-          cy={(w, h) => h * (w < 760 ? 0.5 : 0.79)}
+          cy={(_, h) => h * (STACKED?.matches ? 0.5 : 0.79)}
           density={1.5}
           onReadout={(r) => setDisk(r.disk)}
           ariaLabel="Live illustration of shock diamonds in an underexpanded supersonic jet, the subject of Salma's thesis"
@@ -50,44 +55,37 @@ export default function Hero() {
       </div>
 
       <div className="hero-copy wrap">
-        <p className="eyebrow"><span className="dot" />Available from early 2027 · {PROFILE.location} · open to relocation</p>
+        <p className="eyebrow"><span className="dot" />{t(`Open to work · ${PROFILE.location}`)}</p>
         <h1>
           <span className="h1-name">Salma Aaroud</span>
-          <span className="h1-role">Aeronautical engineer who makes <em>supersonic flow</em> visible, and proves it&nbsp;right.</span>
+          <span className="h1-role" dangerouslySetInnerHTML={{ __html: th('Aeronautical engineer who makes <em>supersonic flow</em> visible, and proves it right.') }} />
         </h1>
         <p className="lead">
-          CFD of compressible and non-ideal flows, aerodynamics validated against the wind tunnel, and airworthiness on real aircraft.
-          MSc, Politecnico di Milano.
+          {t('CFD of compressible and non-ideal flows, aerodynamics validated against the wind tunnel, airworthiness on real aircraft, and customer work for clients in four countries. MSc, Politecnico di Milano.')}
         </p>
         <div className="cta-row">
-          <a className="btn primary" href="#thesis">Explore the thesis <Arrow /></a>
-          <a className="btn ghost" href="#projects">See the projects</a>
+          <a className="btn primary" href="#thesis">{ta('Explore the thesis')} <Arrow /></a>
+          <a className="btn ghost" href="#projects">{t('See the projects')}</a>
         </div>
       </div>
 
       <HeroCursor host={wrap} />
 
       <div className="hud" aria-live="polite">
-        <div className="hud-row"><span className="hud-k">FIG. 0</span><span>Underexpanded jet · live</span></div>
-        <div className="hud-row"><span className="hud-k">NPR</span><b>{npr.toFixed(1)}</b></div>
-        <div className="hud-row"><span className="hud-k">M<sub>j</sub></span><b>{gas === 'mm' ? 'non-ideal' : machJ(npr).toFixed(2)}</b></div>
-        <div className="hud-row thrust">
-          <span className="hud-k">THRUST</span>
-          <span className="meter" aria-hidden="true"><i style={{ width: `${8 + heat * 92}%` }} /></span>
-          <b>×{(npr / 2.6).toFixed(1)}</b>
-        </div>
-        <div className="hud-row"><span className="hud-k">GAS</span>
-          <div className="seg sm" role="group" aria-label="Working gas">
-            <button type="button" aria-pressed={gas === 'n2'} onClick={() => setGas('n2')}>N₂ ideal</button>
-            <button type="button" aria-pressed={gas === 'mm'} onClick={() => setGas('mm')}>MM non-ideal</button>
+        <div className="hud-row"><span className="hud-k">FIG. 0</span><span>{t('Underexpanded jet · live')}</span></div>
+        <div className="hud-row"><span className="hud-k">P<sub>t</sub> / P<sub>a</sub></span><b>{npr.toFixed(1)}</b></div>
+        <div className="hud-row"><span className="hud-k">{t('FLUID')}</span>
+          <div className="seg sm" role="group" aria-label={t('FLUID')}>
+            <button type="button" aria-pressed={gas === 'n2'} onClick={() => setGas('n2')}>{t('N₂ ideal')}</button>
+            <button type="button" aria-pressed={gas === 'mm'} onClick={() => setGas('mm')}>{t('MM non-ideal')}</button>
           </div>
         </div>
-        <div className="hud-row"><span className="hud-k">MACH DISK</span><b className={disk ? 'hot' : ''}>{disk ? (gas === 'mm' ? 'formed · ⌀ ×1.75' : 'formed') : 'none'}</b></div>
+        <div className="hud-row"><span className="hud-k">{t('MACH DISK')}</span><b className={disk ? 'hot' : ''}>{disk ? (gas === 'mm' ? `${t('formed')} · ⌀ ×1.75` : t('formed')) : t('none')}</b></div>
         <label className="hud-slider">
-          <span className="sr">Nozzle pressure ratio</span>
+          <span className="sr">{t('Pressure ratio Pt/Pa')}</span>
           <input type="range" min={2.6} max={8} step={0.1} value={npr} onChange={(e) => setNpr(+e.target.value)} />
         </label>
-        <p className="hud-hint">Move across the jet, or drag, to change the pressure ratio. Thrust is relative to NPR 2.6 (fixed throat, ideal).</p>
+        <p className="hud-hint" dangerouslySetInnerHTML={{ __html: th('P<sub>t</sub>/P<sub>a</sub> is the nozzle pressure ratio: reservoir total pressure over ambient pressure. Move across the jet, or drag, to change it. An illustration, not a simulation.') }} />
       </div>
 
     </section>

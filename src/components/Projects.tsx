@@ -3,12 +3,27 @@ import { PROJECTS, type Project } from '../data';
 import { useReveal } from '../lib/hooks';
 import { Arrow } from './Hero';
 import { setOverride } from '../lib/theme';
+import { useI18n } from '../lib/i18n';
+import DrsScrub from './DrsScrub';
+import PanelLive from './PanelLive';
 
 const FILTERS: [string, string][] = [
-  ['all', 'All'], ['cfd', 'CFD'], ['exp', 'Wind tunnel'], ['ctrl', 'Flight control'], ['ops', 'Airworthiness'],
+  ['all', 'All'], ['cfd', 'CFD'], ['exp', 'Wind tunnel'], ['ctrl', 'Flight control'], ['ops', 'Aircraft'], ['cust', 'Customers'],
 ];
 
 function Illo({ id }: { id: string }) {
+  if (id === 'cust') {
+    // clients reached from Casablanca, 2021–2022 (Salma's illustration)
+    return (
+      <svg viewBox="0 0 360 230" className="illo" aria-hidden="true" fill="none" fontFamily="Roboto Mono" fontSize="12">
+        <g stroke="var(--accent)" strokeWidth="1.6" opacity=".9">
+          <path d="M150 120 Q160 70 172 60" /><path d="M150 120 Q90 70 60 88" /><path d="M150 120 Q170 90 168 82" /><path d="M150 120 Q250 60 312 140" />
+        </g>
+        <g fill="var(--ink)"><circle cx="150" cy="120" r="5" /><circle cx="172" cy="60" r="4" /><circle cx="60" cy="88" r="4" /><circle cx="168" cy="82" r="4" /><circle cx="312" cy="140" r="4" /></g>
+        <g fill="var(--ink-2)"><text x="118" y="142">Casablanca</text><text x="178" y="56">NL</text><text x="40" y="78">USA</text><text x="176" y="94">FR</text><text x="300" y="160">SG</text></g>
+      </svg>
+    );
+  }
   if (id === 'air') {
     return (
       <svg viewBox="0 0 320 200" className="illo" aria-hidden="true">
@@ -46,20 +61,24 @@ function Illo({ id }: { id: string }) {
 
 function Card({ p, i, onOpen }: { p: Project; i: number; onOpen: (p: Project) => void }) {
   const [ref, shown] = useReveal<HTMLElement>(0.1);
+  const { t, ta } = useI18n();
   return (
     <article ref={ref} className={`card reveal${shown ? ' in' : ''}${i === 0 ? ' feature' : ''}`} style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
       <button type="button" className="card-hit" onClick={() => onOpen(p)} aria-label={`Open case study: ${p.title}`} />
-      <div className="card-media">
-        {p.img ? <img src={p.img} alt={p.imgAlt} loading="lazy" style={{ objectFit: p.imgFit ?? 'cover' }} /> : <Illo id={p.id} />}
-        <span className="card-stat"><b>{p.stat[0]}</b>{p.stat[1]}</span>
+      <div className={`card-media${p.live ? ` live live-${p.live}` : ''}${p.imgFit === 'contain' ? ' contain' : ''}`}>
+        {p.live === 'drs' ? <DrsScrub />
+          : p.live === 'panel' ? <PanelLive />
+          : p.img ? <img src={p.img} alt={p.imgAlt} loading="lazy" style={{ objectFit: p.imgFit ?? 'cover' }} /> : <Illo id={p.id} />}
+        {p.live !== 'panel' && <span className="card-stat"><b>{p.stat[0]}</b>{t(p.stat[1])}</span>}
       </div>
       <div className="card-body">
-        <p className="card-kicker">{p.kicker}</p>
-        <h3>{p.title}</h3>
-        <p>{p.summary}</p>
+        <p className="card-kicker">{t(p.kicker)}</p>
+        <h3>{t(p.title)}</h3>
+        <p>{t(p.summary)}</p>
+        {p.note && <p className="card-note">{t(p.note)}</p>}
         <div className="card-foot">
-          <div className="tags">{p.tools.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>
-          <span className="card-more">Case study <Arrow /></span>
+          <div className="tags">{p.tools.slice(0, 4).map((x) => <span key={x} className="tag">{t(x)}</span>)}</div>
+          <span className="card-more">{ta('Case study')} <Arrow /></span>
         </div>
       </div>
     </article>
@@ -71,6 +90,7 @@ export default function Projects({ highlight }: { highlight: string | null }) {
   const [open, setOpen] = useState<Project | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const [headRef, headIn] = useReveal<HTMLDivElement>();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (open) dlg.current?.showModal();
@@ -83,13 +103,13 @@ export default function Projects({ highlight }: { highlight: string | null }) {
     <section id="projects" className="projects">
       <div className="wrap">
         <div ref={headRef} className={`sec-head reveal${headIn ? ' in' : ''}`}>
-          <p className="kicker">Selected work</p>
-          <h2>Every result checked against something real.</h2>
-          <p className="sub">Wind-tunnel data, published cases, or aircraft that have to fly legally. Open any project for the full case study.</p>
+          <p className="kicker">{t('Selected work')}</p>
+          <h2>{t('Every result checked against something real.')}</h2>
+          <p className="sub">{t('Wind-tunnel data, published cases, or aircraft that have to fly legally. Open any project for the full case study.')}</p>
         </div>
         <div className="filters" role="group" aria-label="Filter projects">
           {FILTERS.map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>
+            <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{t(l)}</button>
           ))}
         </div>
         <div className={`cards${highlight ? ' dimming' : ''}`}>
@@ -105,13 +125,15 @@ export default function Projects({ highlight }: { highlight: string | null }) {
         {open && (
           <div className="case-in">
             <button type="button" className="case-x" onClick={() => dlg.current?.close()} aria-label="Close">×</button>
-            <p className="kicker">{open.kicker} · {open.team}</p>
-            <h2>{open.title}</h2>
-            <p className="case-sum">{open.summary}</p>
+            <p className="kicker">{t(open.kicker)}</p>
+            <h2>{t(open.caseTitle ?? open.title)}</h2>
+            <dl className="facts">
+              {open.facts.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{t(v)}</dd></div>)}
+            </dl>
             {open.gallery ? (
               <div className="case-gal">
                 {open.gallery.map((g) => (
-                  <figure key={g.src}><img src={g.src} alt={g.alt} loading="lazy" /><figcaption>{g.cap}</figcaption></figure>
+                  <figure key={g.src}><img src={g.src} alt={g.alt} loading="lazy" /><figcaption>{t(g.cap)}</figcaption></figure>
                 ))}
               </div>
             ) : open.img ? (
@@ -120,10 +142,10 @@ export default function Projects({ highlight }: { highlight: string | null }) {
               <div className="case-one illo-wrap"><Illo id={open.id} /></div>
             )}
             <div className="case-grid">
-              <div><h4>My part</h4><p>{open.role}</p></div>
-              <div><h4>Result</h4><p className="case-res">{open.result}</p></div>
-              <div className="span2"><h4>Method</h4><ul>{open.method.map((m) => <li key={m}>{m}</li>)}</ul></div>
-              <div className="span2"><h4>Tools</h4><div className="tags">{open.tools.map((t) => <span key={t} className="tag">{t}</span>)}</div></div>
+              {open.sections.map(([h, x]) => (
+                <div key={h} className="span2"><h4>{t(h)}</h4><p className={h === 'Result' ? 'case-res' : ''}>{t(x)}</p></div>
+              ))}
+              <div className="span2"><h4>{t('Tools')}</h4><div className="tags">{open.tools.map((x) => <span key={x} className="tag">{t(x)}</span>)}</div></div>
             </div>
           </div>
         )}

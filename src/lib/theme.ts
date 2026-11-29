@@ -3,7 +3,7 @@ import type { JetTheme } from './jet';
 
 // The site's palette is a CFD colormap. In "auto" mode it follows the content on screen,
 // the way a post-processor's colour legend follows the field you're looking at.
-export type CmapId = 'plasma' | 'viridis' | 'turbo' | 'coolwarm' | 'schlieren';
+export type CmapId = 'plasma' | 'viridis' | 'turbo' | 'coolwarm' | 'magma' | 'cividis' | 'schlieren';
 export type Mode = 'auto' | CmapId;
 
 export type Cmap = { id: CmapId; label: string; note: string; stops: string[]; css: Record<string, string>; jet: JetTheme };
@@ -70,6 +70,36 @@ export const CMAPS: Cmap[] = [
     },
   },
   {
+    id: 'magma', label: 'Magma', note: 'warm, like Moroccan mint tea at sunset',
+    stops: ['#000004', '#3B0F70', '#8C2981', '#DE4968', '#FE9F6D', '#FCFDBF'],
+    css: {
+      '--bg': '#08040E', '--bg-2': '#0E0716', '--panel': '#160C20', '--panel-2': '#1D112A',
+      '--line': '#2A1A38', '--line-2': '#3C2650', '--ink': '#FBF4F7', '--ink-2': '#DDCBD6', '--muted': '#A894A8',
+      '--accent': '#F2668B', '--accent-hi': '#F7829F', '--accent-2': '#FC8961', '--on-accent': '#1D0510',
+      '--glow-1': '#51127C', '--glow-2': '#B73779',
+    },
+    jet: {
+      shock: '#FCF1D8', exp: '#9A5BC0', comp: '#E0789C', boundary: '#F2668B', disk: '#FC8961',
+      wall: '#3C2650', core: 'rgba(250,150,120,0.05)', particle: '#FFE3D0', ambient: '#6E5480',
+      axis: '#8C2981', label: '#A894A8',
+    },
+  },
+  {
+    id: 'cividis', label: 'Cividis', note: 'readable by everyone, like a good map',
+    stops: ['#00224E', '#35456C', '#666970', '#958F78', '#CBBA69', '#FEE838'],
+    css: {
+      '--bg': '#040A14', '--bg-2': '#08101C', '--panel': '#0D1725', '--panel-2': '#121E2F',
+      '--line': '#1C2A3C', '--line-2': '#2A3C52', '--ink': '#F4F6FA', '--ink-2': '#CDD3DC', '--muted': '#97A1AE',
+      '--accent': '#E8D25A', '--accent-hi': '#F0DD74', '--accent-2': '#7CA3D8', '--on-accent': '#141100',
+      '--glow-1': '#00224E', '--glow-2': '#35456C',
+    },
+    jet: {
+      shock: '#F6F2DC', exp: '#7C8AA6', comp: '#BCAF6F', boundary: '#E8D25A', disk: '#FEE838',
+      wall: '#2A3C52', core: 'rgba(200,190,120,0.05)', particle: '#EDEBDD', ambient: '#566478',
+      axis: '#7CA3D8', label: '#97A1AE',
+    },
+  },
+  {
     id: 'schlieren', label: 'Schlieren', note: 'her numerical schlieren',
     stops: ['#14171E', '#3A404C', '#8E97A8', '#F4F6FA', '#FF6A2B'],
     css: {
@@ -89,7 +119,7 @@ export const CMAPS: Cmap[] = [
 /** Which colormap each section shows in auto mode. */
 export const SECTION_CMAP: Record<string, CmapId> = {
   top: 'plasma', proof: 'plasma', thesis: 'viridis', projects: 'turbo',
-  log: 'coolwarm', toolbox: 'schlieren', fit: 'schlieren', contact: 'plasma',
+  log: 'coolwarm', toolbox: 'schlieren', offclock: 'magma', travel: 'cividis', fit: 'schlieren', contact: 'plasma',
 };
 
 // The flow is coloured by temperature through each colormap's own ramp.
@@ -128,6 +158,7 @@ export function applyCmap() {
   root.style.setProperty('--j-shock', c.jet.shock);
   root.style.setProperty('--j-exp', c.jet.exp);
   root.style.setProperty('--j-bnd', c.jet.boundary);
+  root.style.setProperty('--j-comp', c.jet.comp);
   root.dataset.cmap = c.id;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.css['--bg']);
 }

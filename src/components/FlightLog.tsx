@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { JOURNEY } from '../data';
 import { useReducedMotion, useReveal } from '../lib/hooks';
+import { useI18n } from '../lib/i18n';
 
 // Equirectangular projection onto a 600×280 nav display.
 const P = (lat: number, lon: number): [number, number] => [((lon + 25) / 160) * 600, ((62 - lat) / 62) * 280];
@@ -19,6 +20,7 @@ export default function FlightLog() {
   const refs = useRef<(HTMLElement | null)[]>([]);
   const kmRef = useRef(0);
   const [headRef, headIn] = useReveal<HTMLDivElement>();
+  const { t, th } = useI18n();
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -46,14 +48,14 @@ export default function FlightLog() {
     <section id="log" className="log">
       <div className="wrap">
         <div ref={headRef} className={`sec-head reveal${headIn ? ' in' : ''}`}>
-          <p className="kicker">Flight log</p>
-          <h2>Three countries, one direction.</h2>
-          <p className="sub">Trained in Chinese, English and Italian, tested on real aircraft in between.</p>
+          <p className="kicker">{t('Flight log')}</p>
+          <h2>{t('Three countries, one direction.')}</h2>
+          <p className="sub">{t('Trained in Chinese, English and Italian, tested on real aircraft in between.')}</p>
         </div>
         <div className="log-grid">
           <div className="nd-wrap">
             <div className="nd">
-              <div className="nd-top mono"><span>ROUTE · ND</span><span>{km.toLocaleString('en-US')} km flown</span></div>
+              <div className="nd-top mono"><span>{t('ROUTE · ND')}</span><span>{km.toLocaleString('en-US')} {t('km flown')}</span></div>
               <svg viewBox="0 0 600 280" role="img" aria-label="Route: Casablanca to Nanjing, back to Casablanca, then Milan">
                 <g className="grat">
                   {Array.from({ length: 9 }, (_, i) => <line key={'v' + i} x1={i * 75} y1="0" x2={i * 75} y2="280" />)}
@@ -91,10 +93,10 @@ export default function FlightLog() {
           <ol className="legs">
             {JOURNEY.map((j, i) => (
               <li key={j.code} data-i={i} ref={(el) => { refs.current[i] = el; }} className={stage === i ? 'on' : ''}>
-                <div className="leg-when mono"><b>{j.code}</b> {j.when} · {j.place}</div>
-                <h3>{j.title}</h3>
-                <p>{j.text}</p>
-                <ul className="wins">{j.wins.map((w) => <li key={w}>{w}</li>)}</ul>
+                <div className="leg-when mono" dangerouslySetInnerHTML={{ __html: th(`<b>${j.code}</b>${j.when} · ${j.place}`) }} />
+                <h3>{t(j.title)}</h3>
+                <p>{t(j.text)}</p>
+                <ul className="wins">{j.wins.map((w) => <li key={w}>{t(w)}</li>)}</ul>
               </li>
             ))}
           </ol>

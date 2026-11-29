@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { LANGS, setLang, useI18n, type Lang } from '../lib/i18n';
 
 const LINKS = [
   ['#thesis', 'Thesis'],
   ['#projects', 'Projects'],
   ['#log', 'Flight log'],
   ['#toolbox', 'Toolbox'],
+  ['#offclock', 'Off the clock'],
   ['#fit', 'Fit check'],
 ];
 
@@ -12,6 +14,7 @@ export default function Nav({ onBrief }: { onBrief: () => void }) {
   const [p, setP] = useState(0);
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
+  const { t, lang } = useI18n();
 
   useEffect(() => {
     const on = () => {
@@ -32,11 +35,18 @@ export default function Nav({ onBrief }: { onBrief: () => void }) {
           <span>Salma Aaroud</span>
         </a>
         <nav aria-label="Sections" className={open ? 'open' : ''}>
-          {LINKS.map(([h, l]) => <a key={h} href={h} onClick={() => setOpen(false)}>{l}</a>)}
+          {LINKS.map(([h, l]) => <a key={h} href={h} onClick={() => setOpen(false)}>{t(l)}</a>)}
         </nav>
         <div className="nav-cta">
-          <button type="button" className="btn ghost sm" onClick={onBrief}>30-sec brief</button>
-          <a className="btn primary sm" href="#contact">Contact</a>
+          <label className="lang-pick">
+            <span className="sr">Language</span>
+            <span className="lang-code" aria-hidden="true">{LANGS.find(([c]) => c === lang)?.[2]}</span>
+            <select value={lang} onChange={(e) => void setLang(e.target.value as Lang)} aria-label="Language">
+              {LANGS.map(([c, name]) => <option key={c} value={c} lang={c}>{name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="btn ghost sm" onClick={onBrief}>{t('30-sec brief')}</button>
+          <a className="btn primary sm" href="#contact">{t('Contact')}</a>
           <button type="button" className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span />
           </button>

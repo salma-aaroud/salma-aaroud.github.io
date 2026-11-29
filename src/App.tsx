@@ -6,11 +6,14 @@ import Thesis from './components/Thesis';
 import Projects from './components/Projects';
 import FlightLog from './components/FlightLog';
 import Toolbox from './components/Toolbox';
+import OffClock from './components/OffClock';
+import Travel from './components/Travel';
 import FitCheck from './components/FitCheck';
 import Contact from './components/Contact';
 import Brief from './components/Brief';
 import CmapLegend from './components/CmapSwitch';
 import { SECTION_CMAP, setSectionCmap } from './lib/theme';
+import { SKILLS } from './data';
 
 export default function App() {
   const [brief, setBrief] = useState(false);
@@ -45,9 +48,11 @@ export default function App() {
         <Hero />
         <Proof />
         <Thesis />
-        <Projects highlight={skill} />
+        <Projects highlight={skill && (SKILLS.find((s) => s.id === skill)?.hl ?? skill)} />
         <FlightLog />
         <Toolbox active={skill} setActive={setSkill} />
+        <OffClock />
+        <Travel />
         <FitCheck />
         <Contact reason={reason} setReason={setReason} />
       </main>
