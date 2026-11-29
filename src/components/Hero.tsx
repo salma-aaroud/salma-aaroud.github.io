@@ -14,11 +14,27 @@ export default function Hero() {
   const [gas, setGas] = useState<Gas>('n2');
   const [disk, setDisk] = useState(true);
   const wrap = useRef<HTMLElement>(null);
+  const plot = useRef<HTMLDivElement>(null);
+  const band = useRef<HTMLDivElement>(null);
+  // where the jet may sit on wide screens: the empty band below the copy, measured relative to the plot
+  const bandBox = useRef({ top: 0, height: 0 });
   const heat = heatOf(npr);
   const { t, ta, th } = useI18n();
 
   // Drive a site-wide --heat so the atmosphere and headline warm up with the pressure ratio.
   useEffect(() => { document.documentElement.style.setProperty('--heat', heat.toFixed(3)); }, [heat]);
+
+  useEffect(() => {
+    const measure = () => {
+      const p = plot.current?.getBoundingClientRect(), b = band.current?.getBoundingClientRect();
+      if (p && b) bandBox.current = { top: b.top - p.top, height: b.height };
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (wrap.current) ro.observe(wrap.current);
+    if (band.current) ro.observe(band.current);
+    return () => ro.disconnect();
+  }, []);
 
   // Pointer x sweeps the nozzle pressure ratio: the hero is an instrument, not a picture.
   useEffect(() => {
@@ -35,14 +51,17 @@ export default function Hero() {
 
   return (
     <section className="hero" id="top" ref={wrap}>
-      <div className="hero-plot" aria-hidden="false">
+      <div className="hero-plot" aria-hidden="false" ref={plot}>
         <JetCanvas
           className="hero-canvas"
           npr={npr}
           gas={gas}
-          r0={(w, h) => (STACKED?.matches ? Math.min(h * 0.15, w * 0.07, 52) : Math.max(40, Math.min(h * 0.075, w * 0.05)))}
+          r0={(w, h) => (STACKED?.matches ? Math.min(h * 0.15, w * 0.07, 52)
+            // the plume swells to ~1.8 r0 at high pressure ratio, so keep it inside the band
+            : Math.max(30, Math.min(bandBox.current.height / 3.8 || h * 0.075, w * 0.05)))}
           nozzleMm={(w) => (w < 640 ? 4.4 : 6.6)}
-          cy={(_, h) => h * (STACKED?.matches ? 0.5 : 0.79)}
+          cy={(_, h) => (STACKED?.matches || !bandBox.current.height ? h * (STACKED?.matches ? 0.5 : 0.79)
+            : bandBox.current.top + bandBox.current.height / 2)}
           density={1.5}
           onReadout={(r) => setDisk(r.disk)}
           ariaLabel="Live illustration of shock diamonds in an underexpanded supersonic jet, the subject of Salma's thesis"
@@ -51,7 +70,6 @@ export default function Hero() {
           {Array.from({ length: 15 }, (_, i) => <span key={i}>{i * 2}</span>)}
           <em>x / D</em>
         </div>
-        <div className="axis-y" aria-hidden="true"><em>y / D</em></div>
       </div>
 
       <div className="hero-copy wrap">
@@ -68,6 +86,8 @@ export default function Hero() {
           <a className="btn ghost" href="#projects">{t('See the projects')}</a>
         </div>
       </div>
+
+      <div className="hero-band" ref={band} aria-hidden="true" />
 
       <HeroCursor host={wrap} />
 
