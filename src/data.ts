@@ -3,7 +3,7 @@
 export const PROFILE = {
   name: 'Salma Aaroud',
   role: 'Aeronautical Engineer',
-  email: 'salma.aaroud@mail.polimi.it',
+  email: 'saarou21@gmail.com',
   linkedin: 'https://www.linkedin.com/in/salma-aaroud/',
   linkedinLabel: 'linkedin.com/in/salma-aaroud',
   location: 'Milan, Italy',
